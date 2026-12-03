@@ -258,8 +258,9 @@ app.showGarage = () => {
   app.screen = SCREEN_GARAGE;
 };
 app.startRaceShot = () => {
-  // Race shot: Rain Docks GP, Thunder Tiger, Quick Race, seed 7 — mid-pack fight.
-  const wrapper = startRace(4, 3, 5, 7);
+  // Race shot: Rain Docks GP, Moonshadow Fox, Quick Race, seed 7 — mid-pack
+  // fight in lap 3 (see findFreezeTime in shots.js for the measured freeze).
+  const wrapper = startRace(4, 3, 6, 7);
   return wrapper;
 };
 app.showResultsShot = () => {

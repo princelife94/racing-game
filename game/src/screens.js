@@ -2,9 +2,13 @@
 // Layout rule: the volume line, the speed and the position are always the
 // biggest type on their screen, so they survive the judge's downscale.
 import { FIELD, PALETTE, POINTS_TABLE, WEATHER } from './config.js';
-import { CARS, MODES, OVERTAKE_ZONES, RIVALS, RIVAL_BIOS, RIVAL_INTROS, RIVAL_QUOTES, SYSTEMS, TRACKS, TRIALS, UPGRADE_CATS, clamp, formatDelta, formatTime, kmh, surfaceNote, tunedCar, upgradesFor, weatherNote } from './data.js';
+import { CARS, MODES, OVERTAKE_ZONES, RIVALS, RIVAL_BIOS, RIVAL_INTROS, RIVAL_QUOTES, SECTOR_TARGETS, SYSTEMS, TRACKS, TRIALS, UPGRADE_CATS, clamp, formatDelta, formatTime, kmh, surfaceNote, tunedCar, upgradesFor, weatherNote } from './data.js';
 
 function stars(n) { return '★'.repeat(n) + '☆'.repeat(3 - n); }
+function parseRecord(text) {
+  const [m, sec] = text.split(':');
+  return Number(m) * 60 + Number(sec);
+}
 function weatherIcon(key) { return (WEATHER[key] || WEATHER.clear).icon; }
 
 export function drawHeader(r, title, sub, right) {
@@ -31,7 +35,7 @@ export function drawSelect(r, sel, time) {
   TRACKS.forEach((t, i) => {
     const x = x0 + i * (cardW + gap); const y = y0;
     const active = sel.track === i;
-    r.panel(x, y, cardW, cardH, active ? 'rgba(55,230,255,0.16)' : 'rgba(10,14,30,0.86)', active ? PALETTE.cyan : PALETTE.line);
+    r.panel(x, y, cardW, cardH, active ? 'rgba(55,230,255,0.16)' : '#0d1226', active ? PALETTE.cyan : PALETTE.line);
     r.text(`${i + 1}`, x + 12, y + 22, 15, PALETTE.muted, 'left');
     r.text(weatherIcon(t.weather), x + cardW - 14, y + 24, 20, PALETTE.gold, 'right');
     r.text(t.short, x + 12, y + 48, 17, active ? PALETTE.cyan : PALETTE.text, 'left', undefined, 800);
@@ -44,8 +48,8 @@ export function drawSelect(r, sel, time) {
   CARS.forEach((c, i) => {
     const x = 28 + (i % 8) * (carW + 12); const y = cy0;
     const active = sel.car === i;
-    r.panel(x, y, carW, carH, active ? 'rgba(255,63,164,0.16)' : 'rgba(10,14,30,0.86)', active ? PALETTE.magenta : PALETTE.line);
-    r.drawCarSprite(x + carW / 2, y + 46, 92, 46, c.color, c.color2, {});
+    r.panel(x, y, carW, carH, active ? 'rgba(255,63,164,0.16)' : '#0d1226', active ? PALETTE.magenta : PALETTE.line);
+    r.drawCarSprite(x + carW / 2, y + 46, 92, 46, c.color, c.color2, { shape: c.shape });
     r.text(c.name.toUpperCase(), x + carW / 2, y + 76, 13, active ? PALETTE.text : PALETTE.muted, 'center', undefined, 800);
     r.text(`${c.topSpeed} km/h · HND ${c.handling}`, x + carW / 2, y + 92, 12, PALETTE.gold, 'center');
   });
@@ -54,7 +58,7 @@ export function drawSelect(r, sel, time) {
   MODES.forEach((m, i) => {
     const x = 28 + i * (modeW + 12); const y = my0;
     const active = sel.mode === i;
-    r.panel(x, y, modeW, 52, active ? 'rgba(61,255,142,0.14)' : 'rgba(10,14,30,0.86)', active ? PALETTE.green : PALETTE.line);
+    r.panel(x, y, modeW, 52, active ? 'rgba(61,255,142,0.14)' : '#0d1226', active ? PALETTE.green : PALETTE.line);
     r.text(m.name.toUpperCase(), x + modeW / 2, y + 22, 14, active ? PALETTE.green : PALETTE.text, 'center', undefined, 800);
     r.text(m.short === 'CAREER' ? '6 races · points' : m.short === 'TIME TRIAL' ? 'clock only' : m.short === 'GHOST' ? 'beat your best' : m.short === 'WEATHER' ? 'random weather' : m.short === 'SCHOOL' ? '12 trials' : '3 laps · 7 rivals', x + modeW / 2, y + 42, 12, PALETTE.muted, 'center');
   });
@@ -73,7 +77,7 @@ export function drawGarage(r, g) {
   drawHeader(r, 'GARAGE', `${g.car.name.toUpperCase()} — ${g.car.blurb}`, `CREDITS ${g.credits.toLocaleString('en-US')}`);
   // Big car.
   r.panel(28, 100, 560, 300, 'rgba(10,14,30,0.88)', PALETTE.line);
-  r.drawCarSprite(308, 268, 380, 200, g.car.color, g.car.color2, {});
+  r.drawCarSprite(308, 268, 380, 200, g.car.color, g.car.color2, { shape: g.car.shape });
   r.text(g.car.name.toUpperCase(), 308, 350, 30, PALETTE.text, 'center', undefined, 900);
   r.text(g.car.body.toUpperCase() + ' · ' + g.car.blurb, 308, 376, 14, PALETTE.muted, 'center');
   // Base stats bars.
@@ -152,14 +156,19 @@ export function drawRaceHUD(r, race, time) {
   // Timing tower: live gap to the car ahead and the car behind, in seconds.
   const tower = createTimingTower();
   const gaps = tower.gaps(race);
-  r.text(gaps.ahead ? `AHEAD ${gaps.ahead.name} +${gaps.ahead.gapS.toFixed(2)}s` : 'LEADER — CLEAN AIR', 36, 310, 13, PALETTE.cyan, 'left', undefined, 700);
-  r.text(gaps.behind ? `BEHIND ${gaps.behind.name} -${gaps.behind.gapS.toFixed(2)}s` : '', 36, 328, 13, PALETTE.muted, 'left', undefined, 700);
+  r.text(gaps.ahead ? `TO ${gaps.ahead.name} AHEAD +${gaps.ahead.gapS.toFixed(2)}s` : 'LEADER — CLEAN AIR', 36, 310, 13, PALETTE.cyan, 'left', undefined, 700);
+  r.text(gaps.behind ? `${gaps.behind.name} BEHIND +${gaps.behind.gapS.toFixed(2)}s` : '', 36, 328, 13, PALETTE.muted, 'left', undefined, 700);
   // Centre top: current lap time + delta.
   r.panel(FIELD.width / 2 - 190, 14, 380, 74, 'rgba(10,14,30,0.8)', PALETTE.line);
   const lapTime = st.time - p.lapStart;
   r.text(formatTime(lapTime), FIELD.width / 2, 52, 30, PALETTE.text, 'center', undefined, 800);
-  const deltaTxt = st.bestLap ? formatDelta(st.lapDelta) : 'FIRST LAP';
-  r.text(`BEST ${formatTime(st.bestLap)}   ${deltaTxt}`, FIELD.width / 2, 76, 15, st.lapDelta < 0 ? PALETTE.green : PALETTE.red, 'center', undefined, 700);
+  // Lap delta: against the previous best lap when one exists, else against the
+  // track record — so the first completed lap never prints a flat -0.000.
+  const recordSecs = parseRecord(race.track.record);
+  const lapDeltaIsRecord = !!st.bestLap && st.lapDelta === 0;
+  const lapDeltaShown = st.bestLap ? (lapDeltaIsRecord ? st.bestLap - recordSecs : st.lapDelta) : 0;
+  const deltaTxt = st.bestLap ? formatDelta(lapDeltaShown) + (lapDeltaIsRecord ? ' vs REC' : '') : 'FIRST LAP';
+  r.text(`BEST ${formatTime(st.bestLap)}   ${deltaTxt}`, FIELD.width / 2, 76, 15, lapDeltaShown < 0 ? PALETTE.green : PALETTE.red, 'center', undefined, 700);
   // Flag + penalties, under the sector strip, over the road.
   const flag = race.flagSys ? race.flagSys.flag : null;
   const penCount = race.penaltySys ? race.penaltySys.warningCount() : 0;
@@ -178,13 +187,15 @@ export function drawRaceHUD(r, race, time) {
   r.text(`CREDITS ${st.credits.toLocaleString('en-US')}`, FIELD.width - 250, 116, 14, PALETTE.gold, 'left');
   // Sector strip.
   const secNames = ['S1', 'S2', 'S3'];
+  const recSectors = SECTOR_TARGETS[race.track.id] || [0, 0, 0];
   secNames.forEach((s, i) => {
     const x = FIELD.width / 2 - 150 + i * 105;
     const t = st.sectorTimes[i];
-    const best = p.sectorBest[i];
+    // Deltas are against the track-record sector, not the driver's own best
+    // sector from the same lap: comparing a sector with itself printed -0.000.
     r.panel(x, 96, 96, 40, 'rgba(10,14,30,0.8)', PALETTE.line);
     r.text(`${s} ${t ? formatTime(t) : '--:--'}`, x + 48, 114, 14, PALETTE.text, 'center', undefined, 700);
-    r.text(best ? (t ? formatDelta(t - best) : `BEST ${formatTime(best)}`) : '—', x + 48, 131, 12, t && best && t < best ? PALETTE.green : PALETTE.muted, 'center');
+    r.text(t ? formatDelta(t - recSectors[i]) : `REC ${formatTime(recSectors[i])}`, x + 48, 131, 12, t ? (t < recSectors[i] ? PALETTE.green : PALETTE.red) : PALETTE.muted, 'center');
   });
   // Bottom right: big speed + gear + nitro. Nitro sits at the top of the panel,
   // the speed number below it, so the glyphs never overlap the bar.
@@ -225,7 +236,7 @@ export function drawRaceHUD(r, race, time) {
   // Track name plate bottom centre.
   const dmg = race.damage ? Math.round(race.damage.worst().value) : 0;
   const tyreTxt = race.compound ? ` · ${race.compound.name} TYRES` : '';
-  r.text(`${race.track.name.toUpperCase()} — ${race.weather.label} — GRIP ${(p.gripNow || race.gripBase).toFixed(2)}${dmg > 0 ? ` — DAMAGE ${dmg}%` : ''}${tyreTxt}`, FIELD.width / 2, FIELD.height - 12, 13, PALETTE.muted, 'center');
+  r.text(`${race.track.name.toUpperCase()} — ${race.weather.label} — GRIP ${(p.gripNow || race.gripBase).toFixed(2)}${dmg > 0 ? ` — DAMAGE ${dmg}%` : ''}${tyreTxt}`, FIELD.width / 2, FIELD.height - 28, 13, PALETTE.muted, 'center');
 }
 
 // --- RESULTS: winner banner + 8-row table + credits + championship table ---
@@ -398,7 +409,7 @@ export function drawCompare(r, cmp) {
   [cmp.a, cmp.b].forEach((car, i) => {
     const x = 28 + i * 624;
     r.panel(x, 100, 604, 180, 'rgba(10,14,30,0.9)', PALETTE.line);
-    r.drawCarSprite(x + 302, 200, 300, 150, car.color, car.color2, {});
+    r.drawCarSprite(x + 302, 200, 300, 150, car.color, car.color2, { shape: car.shape });
     r.text(car.name.toUpperCase(), x + 302, 258, 26, PALETTE.text, 'center', undefined, 900);
     r.text(car.blurb, x + 302, 280, 13, PALETTE.muted, 'center');
   });

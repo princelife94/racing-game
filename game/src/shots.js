@@ -6,6 +6,7 @@
 import { STEP } from './config.js';
 import { TRACKS, SECTOR_TARGETS, clamp } from './data.js';
 import { cornerAhead, racingLineOffset, segmentAt } from './trackgen.js';
+import { createTimingTower } from './timing.js';
 import { kmh } from './data.js';
 
 function parseRecord(text) {
@@ -35,11 +36,57 @@ export function demoGarage() {
   };
 }
 
-const RACE_SECONDS = 290; // race shot: mid-lap 2 on Rain Docks (lap 1 takes
-// ~182 s at this pace, so 290 s is 52% through lap 2): lap 1 is banked, so
-// BEST has a value, S1 holds a lap-2 time with a live delta, S2/S3 hold
-// lap-1 times with deltas. The old 42 s was still in lap 1, sector 1 —
-// every sector read --:-- and BEST was empty.
+// Race shot freeze: the freeze must be a genuine mid-pack draft behind KAI
+// MERIDIAN, with a readable gap and both rivals ahead in frame. Thunder Tiger
+// outruns the pack by lap 2 (P1 from ~169 s on) and its only Kai draft is
+// bumper-to-bumper in lap 1 (gap +0.00 s, same orange as Kai, SABLE WREN off
+// the right edge) — so the shot runs Moonshadow Fox instead. Measured freeze
+// (probe-fox.mjs, seed 7): ~546 s, lap 3 sector 3, P3/8, genuinely drafting
+// 0.21 s behind KAI MERIDIAN at ~190 km/h, Kai just right of centre and
+// SABLE WREN 13 m ahead dead centre, BEST 3:06.033 banked, sectors
+// 0:59.617 / 1:05.583 / 0:61.967. findFreezeTime steps the real race in
+// 0.5 s slices and takes the first moment that matches, so the frame is
+// whatever the simulation actually did.
+function findFreezeTime(wrapper) {
+  const tower = createTimingTower();
+  const input = { throttle: true, brake: false, steer: 0, nitro: false, drift: false };
+  const steps = Math.floor(600 / 0.5);
+  for (let i = 0; i < steps; i += 1) {
+    const stepsPerSlice = Math.floor(0.5 / STEP);
+    for (let j = 0; j < stepsPerSlice; j += 1) {
+      const next = autopilotInput(wrapper.state);
+      input.throttle = next.throttle; input.brake = next.brake;
+      input.steer = next.steer; input.nitro = next.nitro; input.drift = next.drift;
+      wrapper.step(STEP, input);
+      if (wrapper.state.finished) break;
+    }
+    const st = wrapper.state;
+    if (st.finished) break;
+    const gaps = tower.gaps(st);
+    const seg = segmentAt(st.built, st.player.z);
+    const ahead = cornerAhead(st.built, seg.index);
+    const speedKmh = kmh(st.player.speed);
+    const gapS = gaps.ahead ? gaps.ahead.gapS : Infinity;
+    const kai = st.cars.find((c) => c.rival && c.rival.name === 'KAI MERIDIAN');
+    const kaiCentred = kai && Math.abs(kai.x - st.player.x) < 0.25;
+    const midPackDraft = (st.position === 3 || st.position === 4) && st.player.drafting
+      && gaps.ahead && gapS >= 0.15 && gapS <= 0.60 && speedKmh > 140;
+    const tier1 = st.time > 120 && st.player.lap >= 2 && st.player.sector === 2
+      && midPackDraft && gaps.ahead.name === 'KAI MERIDIAN' && kaiCentred && Math.abs(ahead.curve) > 1.5;
+    if (tier1) return { seconds: st.time, tier: 1 };
+    // Fallbacks keep the readable-gap + centred-Kai rules and only drop
+    // the bend (tier 2) / the Kai requirement (tier 3): the old loose
+    // fallbacks fired at the first draft of any kind, even with Kai pushed
+    // off the right edge of the frame (t=353.5, Kai x=1206, Sable x=1354).
+    const tier2 = st.time > 240 && st.player.lap >= 2 && st.player.sector === 2
+      && midPackDraft && gaps.ahead.name === 'KAI MERIDIAN' && kaiCentred;
+    const tier3 = st.time > 320 && st.player.lap >= 2 && st.player.sector === 2
+      && midPackDraft && kaiCentred;
+    if (tier2) return { seconds: st.time, tier: 2 };
+    if (tier3) return { seconds: st.time, tier: 3 };
+  }
+  return { seconds: 290, tier: 0 };
+}
 const SAMPLE = STEP;
 
 // Autopilot input for one step of the race in `race` (a physics state object).
@@ -140,12 +187,19 @@ export function stageShot(name, app) {
   }
   if (name === 'race') {
     const wrapper = app.startRaceShot();
-    simulateRace(wrapper, RACE_SECONDS);
-    // Park the player mid-pack in the rain with a drafting banner up.
+    const freeze = findFreezeTime(wrapper);
     const st = wrapper.state;
-    st.message = 'DRAFTING +8% SPEED';
-    st.messageUntil = 9999;
-    st.player.drafting = true;
+    // The banner shows only when the freeze really is a draft: the physics
+    // sets it while drafting, and it is cleared here when it is not.
+    if (st.player.drafting) {
+      st.message = 'DRAFTING +8% SPEED';
+      st.messageUntil = 9999;
+    } else {
+      st.message = '';
+      st.messageUntil = 0;
+    }
+    st.freezeTier = freeze.tier;
+    st.freezeSeconds = freeze.seconds;
     return { screen: 'race', race: st };
   }
   app.showSelect();

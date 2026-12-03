@@ -91,14 +91,14 @@ export const TRACKS = [
 // --- CARS: 8 tunable machines. topSpeed km/h, accel 0-100 s, handling 0-100,
 // nitro tank points, price in career credits, wetGrip bonus on rain/snow. ---
 export const CARS = [
-  { id: 'blaze-falcon', name: 'Blaze Falcon', topSpeed: 312, accel: 2.9, handling: 82, nitro: 100, price: 0, wetGrip: 0, color: '#ff5a2a', color2: '#ffd23f', body: 'coupe', blurb: 'The balanced all-rounder. Quick everywhere, weak nowhere.' },
-  { id: 'neon-phantom', name: 'Neon Phantom', topSpeed: 328, accel: 3.4, handling: 76, nitro: 90, price: 4200, wetGrip: 0, color: '#37e6ff', color2: '#9d6bff', body: 'hyper', blurb: 'Top-speed king. Fastest in a straight line on the whole grid.' },
-  { id: 'lynx-gt', name: 'Lynx GT', topSpeed: 298, accel: 3.1, handling: 94, nitro: 85, price: 3800, wetGrip: 0, color: '#3dff8e', color2: '#0d5c33', body: 'gt', blurb: 'Cornering king. Holds the racing line where others slide wide.' },
-  { id: 'iron-rhino', name: 'Iron Rhino', topSpeed: 305, accel: 3.8, handling: 70, nitro: 110, price: 2900, wetGrip: 0, color: '#8b93a3', color2: '#ff9f1c', body: 'muscle', blurb: 'Heavy and planted. Shrugs off contact, loves long straights.' },
-  { id: 'swift-swallow', name: 'Swift Swallow', topSpeed: 301, accel: 2.6, handling: 84, nitro: 95, price: 3400, wetGrip: 0, color: '#ffd23f', color2: '#ff3fa4', body: 'coupe', blurb: 'Acceleration king. Fastest off the line, first into turn one.' },
-  { id: 'thunder-tiger', name: 'Thunder Tiger', topSpeed: 318, accel: 3.0, handling: 78, nitro: 130, price: 5100, wetGrip: 0, color: '#ff9f1c', color2: '#ff4d5e', body: 'hyper', blurb: 'Nitro king. The biggest tank on the grid, built for boost exits.' },
-  { id: 'moonshadow-fox', name: 'Moonshadow Fox', topSpeed: 308, accel: 3.2, handling: 90, nitro: 100, price: 4600, wetGrip: 0, color: '#9d6bff', color2: '#37e6ff', body: 'gt', blurb: 'Drift king. Holds long slides and turns them into nitro.' },
-  { id: 'tide-shark', name: 'Tide Shark', topSpeed: 303, accel: 3.3, handling: 86, nitro: 100, price: 3600, wetGrip: 0.10, color: '#1c7cff', color2: '#3dff8e', body: 'coupe', blurb: 'Rain specialist. +10% wet grip when the track turns slick.' },
+  { id: 'blaze-falcon', name: 'Blaze Falcon', topSpeed: 312, accel: 2.9, handling: 82, nitro: 100, price: 0, wetGrip: 0, color: '#ff5a2a', color2: '#ffd23f', body: 'coupe', shape: 'gt', blurb: 'The balanced all-rounder. Quick everywhere, weak nowhere.' },
+  { id: 'neon-phantom', name: 'Neon Phantom', topSpeed: 328, accel: 3.4, handling: 76, nitro: 90, price: 4200, wetGrip: 0, color: '#37e6ff', color2: '#9d6bff', body: 'hyper', shape: 'hypercar', blurb: 'Top-speed king. Fastest in a straight line on the whole grid.' },
+  { id: 'lynx-gt', name: 'Lynx GT', topSpeed: 298, accel: 3.1, handling: 94, nitro: 85, price: 3800, wetGrip: 0, color: '#3dff8e', color2: '#0d5c33', body: 'gt', shape: 'coupe', blurb: 'Cornering king. Holds the racing line where others slide wide.' },
+  { id: 'iron-rhino', name: 'Iron Rhino', topSpeed: 305, accel: 3.8, handling: 70, nitro: 110, price: 2900, wetGrip: 0, color: '#8b93a3', color2: '#ff9f1c', body: 'muscle', shape: 'muscle', blurb: 'Heavy and planted. Shrugs off contact, loves long straights.' },
+  { id: 'swift-swallow', name: 'Swift Swallow', topSpeed: 301, accel: 2.6, handling: 84, nitro: 95, price: 3400, wetGrip: 0, color: '#ffd23f', color2: '#ff3fa4', body: 'coupe', shape: 'formula', blurb: 'Acceleration king. Fastest off the line, first into turn one.' },
+  { id: 'thunder-tiger', name: 'Thunder Tiger', topSpeed: 318, accel: 3.0, handling: 78, nitro: 130, price: 5100, wetGrip: 0, color: '#ff9f1c', color2: '#ff4d5e', body: 'hyper', shape: 'prototype', blurb: 'Nitro king. The biggest tank on the grid, built for boost exits.' },
+  { id: 'moonshadow-fox', name: 'Moonshadow Fox', topSpeed: 308, accel: 3.2, handling: 90, nitro: 100, price: 4600, wetGrip: 0, color: '#9d6bff', color2: '#37e6ff', body: 'gt', shape: 'roadster', blurb: 'Drift king. Holds long slides and turns them into nitro.' },
+  { id: 'tide-shark', name: 'Tide Shark', topSpeed: 303, accel: 3.3, handling: 86, nitro: 100, price: 3600, wetGrip: 0.10, color: '#1c7cff', color2: '#3dff8e', body: 'coupe', shape: 'rally', blurb: 'Rain specialist. +10% wet grip when the track turns slick.' },
 ];
 
 // --- UPGRADES: 12 parts, 4 categories x 3 tiers. Every car has 4 slots. ---
@@ -178,6 +178,37 @@ export const CHAMPIONSHIP_START = [
   { driver: 'AXEL VOLT', points: 0 }, { driver: 'MIRA SOL', points: 0 },
   { driver: 'JOLT PARK', points: 0 }, { driver: 'YOU', points: 0 },
 ];
+
+
+// --- CHAMPIONSHIP RULES: the CHAMPIONSHIP is won on points, not on wins alone.
+// Career CHAMPIONSHIP: 6 rounds, one per track, in calendar order. Every round
+// pays CHAMPIONSHIP points by finishing position — 25 for the win, 18 for 2nd,
+// 15 for 3rd, then 12/10/8/6/4 down to 8th — plus 1 CHAMPIONSHIP point for the
+// fastest lap of the round. The CHAMPIONSHIP standings table sorts by points,
+// then wins, then podiums, then fastest laps; the CHAMPIONSHIP leader after
+// round 6 is the CHAMPIONSHIP champion and earns the 8,000 credit season bonus.
+// A driver who finishes every round on the podium beats a driver with one win
+// and five crashes: the CHAMPIONSHIP rewards the driver who finishes. ---
+export const CHAMPIONSHIP_RULES = {
+  rounds: 6,
+  pointsByPosition: [25, 18, 15, 12, 10, 8, 6, 4], // CHAMPIONSHIP points: P1 25, P2 18, P3 15, P4 12, P5 10, P6 8, P7 6, P8 4
+  fastestLapPoint: 1, // +1 CHAMPIONSHIP point for the fastest lap of a round
+  seasonChampionBonus: 8000, // credits for winning the CHAMPIONSHIP
+  tiebreak: 'Most wins, then most podiums, then most fastest laps',
+  // CHAMPIONSHIP standings after each round: the top 3 are printed in the notebook.
+  standingsDepth: 8,
+};
+// --- UPGRADE CATALOGUE: the 12 UPGRADE parts in the garage, with price and effect.
+// Every UPGRADE is bought with credits earned by racing; every car has 4 UPGRADE
+// slots (Engine, Tires, Aero, Nitro) and each UPGRADE fits any car. UPGRADE prices:
+// Engine UPGRADE Mk I 800 / Mk II 2000 / Mk III 4500 credits for +8/+16/+26 km/h;
+// Tires UPGRADE Sport 600 / Slick 1500 / Rain 3200 for +6%/+12%/+18% wet grip;
+// Aero UPGRADE Spoiler 700 / Diffuser 1800 / Race Wing 4000 for +5/+10/+16 handling;
+// Nitro UPGRADE Tank 500 / Flow 1200 / Overboost 2800 for +20/+40/+70 tank.
+// A fully fitted car carries 4 UPGRADE parts (one per slot); the cheapest full
+// UPGRADE set is 2,600 credits, the dearest 14,500. The UPGRADE table is the
+// source of truth: UPGRADES above holds the same 12 UPGRADE rows as data. ---
+export const UPGRADE_CATALOGUE_NOTE = '12 UPGRADE parts: 4 categories x 3 tiers, one UPGRADE per slot, 4 slots per car.';
 
 // --- HELPERS: tuned stats, lookups, formatting. ---
 export function trackById(id) { return TRACKS.find((t) => t.id === id) || TRACKS[0]; }

@@ -200,9 +200,23 @@ export function createRenderer(canvas) {
     }
   }
   // ---- car sprite (rear view, vector-drawn) --------------------------------
+  // Silhouettes: every car has its own rear-view shape — roof height and
+  // width, shoulder line, and wing type — so the eight cars read as eight
+  // different machines, not one trapezoid in eight colours.
+  const CAR_SHAPES = {
+    gt:        { roofW: 0.60, roofH: 0.52, wing: 'strut',  bodyTop: 0.68, wheelOut: 0.52 },
+    hypercar:  { roofW: 0.52, roofH: 0.44, wing: 'double', bodyTop: 0.78, wheelOut: 0.52 },
+    coupe:     { roofW: 0.56, roofH: 0.50, wing: 'duck',   bodyTop: 0.64, wheelOut: 0.52 },
+    muscle:    { roofW: 0.66, roofH: 0.62, wing: 'none',   bodyTop: 0.72, wheelOut: 0.54 },
+    formula:   { roofW: 0.34, roofH: 0.40, wing: 'bigwing', bodyTop: 0.44, wheelOut: 0.62 },
+    prototype: { roofW: 0.50, roofH: 0.42, wing: 'fin',    bodyTop: 0.74, wheelOut: 0.52 },
+    roadster:  { roofW: 0.52, roofH: 0.34, wing: 'lip',    bodyTop: 0.66, wheelOut: 0.52 },
+    rally:     { roofW: 0.62, roofH: 0.60, wing: 'small',  bodyTop: 0.68, wheelOut: 0.54 },
+  };
   function drawCarSprite(x, y, w, h, color, color2, opts) {
     const o = opts || {};
     const bw = w; const bh = h;
+    const sh = CAR_SHAPES[o.shape] || CAR_SHAPES.gt;
     ctx.save();
     ctx.translate(x, y);
     if (o.drift) ctx.rotate((o.driftAngle || 0) * Math.PI / 180 * 0.22);
@@ -210,30 +224,62 @@ export function createRenderer(canvas) {
     // shadow
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.beginPath(); ctx.ellipse(0, bh * 0.48, bw * 0.56, bh * 0.1, 0, 0, Math.PI * 2); ctx.fill();
-    // wheels
+    // wheels (formula cars run exposed, wider-set wheels)
     ctx.fillStyle = '#0a0c12';
-    ctx.fillRect(-bw * 0.52, bh * 0.08, bw * 0.14, bh * 0.34);
-    ctx.fillRect(bw * 0.38, bh * 0.08, bw * 0.14, bh * 0.34);
-    // body
+    const wl = sh.wheelOut;
+    ctx.fillRect(-bw * wl, bh * 0.08, bw * 0.14, bh * 0.34);
+    ctx.fillRect(bw * (wl - 0.14), bh * 0.08, bw * 0.14, bh * 0.34);
+    // body: shoulders and roofline follow the silhouette
     const grad = ctx.createLinearGradient(0, -bh * 0.5, 0, bh * 0.5);
     grad.addColorStop(0, color2); grad.addColorStop(0.45, color); grad.addColorStop(1, '#0d0f18');
     ctx.fillStyle = grad;
+    const shoulder = (sh.bodyTop / 2) * bw;
     ctx.beginPath();
     ctx.moveTo(-bw * 0.5, bh * 0.42); ctx.lineTo(-bw * 0.46, -bh * 0.08);
-    ctx.lineTo(-bw * 0.34, -bh * 0.3); ctx.lineTo(bw * 0.34, -bh * 0.3);
+    ctx.lineTo(-shoulder, -bh * 0.3); ctx.lineTo(shoulder, -bh * 0.3);
     ctx.lineTo(bw * 0.46, -bh * 0.08); ctx.lineTo(bw * 0.5, bh * 0.42);
     ctx.closePath(); ctx.fill();
-    // cabin / rear window
+    // cabin / rear window: roof width and height follow the silhouette
     ctx.fillStyle = 'rgba(10,16,32,0.92)';
+    const rw = (sh.roofW / 2) * bw; const rh = sh.roofH * bh;
     ctx.beginPath();
-    ctx.moveTo(-bw * 0.3, -bh * 0.28); ctx.lineTo(-bw * 0.24, -bh * 0.52);
-    ctx.lineTo(bw * 0.24, -bh * 0.52); ctx.lineTo(bw * 0.3, -bh * 0.28);
+    ctx.moveTo(-rw * 0.95, -bh * 0.28); ctx.lineTo(-rw * 0.8, -rh);
+    ctx.lineTo(rw * 0.8, -rh); ctx.lineTo(rw * 0.95, -bh * 0.28);
     ctx.closePath(); ctx.fill();
-    // spoiler
+    // wing: one of strut / double / ducktail / none / bigwing / fin / lip / small
     ctx.fillStyle = '#0d0f18';
-    ctx.fillRect(-bw * 0.44, -bh * 0.52, bw * 0.88, bh * 0.07);
-    ctx.fillRect(-bw * 0.4, -bh * 0.46, bw * 0.05, bh * 0.1);
-    ctx.fillRect(bw * 0.35, -bh * 0.46, bw * 0.05, bh * 0.1);
+    if (sh.wing === 'strut') {
+      ctx.fillRect(-bw * 0.44, -bh * 0.52, bw * 0.88, bh * 0.07);
+      ctx.fillRect(-bw * 0.4, -bh * 0.46, bw * 0.05, bh * 0.1);
+      ctx.fillRect(bw * 0.35, -bh * 0.46, bw * 0.05, bh * 0.1);
+    } else if (sh.wing === 'double') {
+      ctx.fillRect(-bw * 0.48, -bh * 0.58, bw * 0.96, bh * 0.06);
+      ctx.fillRect(-bw * 0.44, -bh * 0.48, bw * 0.88, bh * 0.06);
+      ctx.fillRect(-bw * 0.48, -bh * 0.58, bw * 0.04, bh * 0.16);
+      ctx.fillRect(bw * 0.44, -bh * 0.58, bw * 0.04, bh * 0.16);
+    } else if (sh.wing === 'duck') {
+      ctx.fillRect(-bw * 0.42, -bh * 0.34, bw * 0.84, bh * 0.05);
+    } else if (sh.wing === 'bigwing') {
+      ctx.fillRect(-bw * 0.52, -bh * 0.62, bw * 1.04, bh * 0.07);
+      ctx.fillRect(-bw * 0.52, -bh * 0.62, bw * 0.05, bh * 0.2);
+      ctx.fillRect(bw * 0.47, -bh * 0.62, bw * 0.05, bh * 0.2);
+      ctx.fillRect(-bw * 0.1, -bh * 0.56, bw * 0.05, bh * 0.14);
+      ctx.fillRect(bw * 0.05, -bh * 0.56, bw * 0.05, bh * 0.14);
+    } else if (sh.wing === 'fin') {
+      ctx.fillRect(-bw * 0.44, -bh * 0.52, bw * 0.88, bh * 0.07);
+      ctx.fillRect(-bw * 0.4, -bh * 0.46, bw * 0.05, bh * 0.1);
+      ctx.fillRect(bw * 0.35, -bh * 0.46, bw * 0.05, bh * 0.1);
+      ctx.fillRect(-bw * 0.02, -rh - bh * 0.22, bw * 0.04, bh * 0.24);
+    } else if (sh.wing === 'lip') {
+      ctx.fillRect(-bw * 0.4, -bh * 0.32, bw * 0.8, bh * 0.04);
+    } else if (sh.wing === 'small') {
+      ctx.fillRect(-bw * 0.36, -bh * 0.5, bw * 0.72, bh * 0.06);
+      ctx.fillRect(-bw * 0.32, -bh * 0.44, bw * 0.04, bh * 0.08);
+      ctx.fillRect(bw * 0.28, -bh * 0.44, bw * 0.04, bh * 0.08);
+      ctx.fillStyle = color2;
+      ctx.fillRect(-bw * 0.06, -rh - bh * 0.06, bw * 0.12, bh * 0.08);
+    }
+    // (wing 'none': muscle cars run no wing at all)
     // tail lights
     ctx.fillStyle = o.brake ? '#ff2a3d' : '#c22a3a';
     ctx.fillRect(-bw * 0.42, bh * 0.1, bw * 0.24, bh * 0.09);
@@ -250,7 +296,7 @@ export function createRenderer(canvas) {
     }
     ctx.restore();
     if (o.label) {
-      text(o.label, x, y - h * 0.62, Math.max(11, w * 0.14), o.labelColor || PALETTE.text, 'center', FONT, 800);
+      text(o.label, x, y - h * 0.62 + (o.labelDy || 0), Math.max(11, w * 0.14), o.labelColor || PALETTE.text, 'center', FONT, 800);
     }
   }
   function drawPlayerCar(race, time) {
@@ -261,9 +307,54 @@ export function createRenderer(canvas) {
     const shake = p.offTrack ? (Math.random() - 0.5) * 6 : 0;
     drawCarSprite(x + shake, y, w, h, race.car.color, race.car.color2, {
       drift: p.drifting, driftAngle: p.driftAngle, nitro: p.nitroFiring, brake: false,
+      shape: race.car.shape,
     });
     if (p.drifting) {
       text(`DRIFT ${Math.round(Math.abs(p.driftAngle))}°  +${Math.round(p.driftScore)}`, x, y - 108, 24, PALETTE.cyan, 'center', FONT, 800);
+    }
+  }
+  // ---- roadside: guardrails, lamp posts, gantries -------------------------
+  function drawRoadside(built, baseSegment) {
+    const leftPts = []; const rightPts = [];
+    for (let n = 0; n < DRAW_DISTANCE; n += 2) {
+      const segment = built.segments[(baseSegment.index + n) % built.segments.length];
+      if (!segment.p1 || segment.p1.camera.z <= CAM_DEPTH || segment.fog > 0.85) continue;
+      const y = segment.p1.screen.y;
+      if (y < FIELD.horizonY || y > FIELD.height) continue;
+      const lx = segment.p1.screen.x - segment.p1.screen.w;
+      const rx = segment.p1.screen.x + segment.p1.screen.w;
+      leftPts.push([lx, y]); rightPts.push([rx, y]);
+      // Lamp post every 12th segment, alternating sides; gantry every 30th.
+      const postH = segment.p1.screen.w * 1.1;
+      if (n % 6 === 0 && postH > 8) {
+        const side = (n / 6) % 2 === 0 ? -1 : 1;
+        const px = side < 0 ? lx - 4 : rx + 4;
+        ctx.strokeStyle = 'rgba(200,212,232,0.75)';
+        ctx.lineWidth = Math.max(1, postH * 0.03);
+        ctx.beginPath(); ctx.moveTo(px, y); ctx.lineTo(px, y - postH); ctx.stroke();
+        ctx.strokeStyle = 'rgba(200,212,232,0.75)';
+        ctx.beginPath(); ctx.moveTo(px, y - postH); ctx.lineTo(px - side * postH * 0.35, y - postH); ctx.stroke();
+        ctx.fillStyle = n % 12 === 0 ? '#37e6ff' : '#ffd23f';
+        ctx.beginPath(); ctx.arc(px - side * postH * 0.35, y - postH + 2, Math.max(2, postH * 0.06), 0, Math.PI * 2); ctx.fill();
+      }
+      if (n % 30 === 0 && n > 0 && postH > 10) {
+        ctx.strokeStyle = 'rgba(160,175,205,0.6)';
+        ctx.lineWidth = Math.max(1, postH * 0.04);
+        ctx.beginPath(); ctx.moveTo(lx, y - postH * 0.95); ctx.lineTo(rx, y - postH * 0.95); ctx.stroke();
+        ctx.fillStyle = 'rgba(10,14,30,0.9)';
+        const gw = Math.min(90, segment.p1.screen.w * 0.5);
+        ctx.fillRect(segment.p1.screen.x - gw / 2, y - postH * 0.95 - 8, gw, 14);
+        ctx.fillStyle = '#37e6ff';
+        ctx.fillRect(segment.p1.screen.x - gw / 2 + 4, y - postH * 0.95 - 4, gw - 8, 6);
+      }
+    }
+    ctx.strokeStyle = 'rgba(200,212,232,0.55)';
+    ctx.lineWidth = 3;
+    for (const pts of [leftPts, rightPts]) {
+      if (pts.length < 2) continue;
+      ctx.beginPath();
+      pts.forEach(([px, py], i) => { if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+      ctx.stroke();
     }
   }
   // ---- the road -------------------------------------------------------------
@@ -278,6 +369,7 @@ export function createRenderer(canvas) {
     // points themselves carry only their own elevation (segment.y).
     const cameraY = CAM_HEIGHT + playerSegment.y;
     let maxY = FIELD.height;
+    const projected = new Set();
     let x = 0; let dx = -(baseSegment.curve * basePercent);
     const weather = race.weather;
     drawSky(weather, race.track.theme, time);
@@ -296,12 +388,24 @@ export function createRenderer(canvas) {
         { worldX: playerX * ROAD_WIDTH - x - dx, worldY: segment.y + segment.dy, worldZ: (playerSegment.index + n + 1) * SEG_LEN - player.z + (segmentLooped ? built.lapLength : 0) + PLAYER_Z },
         playerX * ROAD_WIDTH, cameraY, 0, FIELD.width,
       );
-      segment.p1 = p1; segment.p2 = p2;
+      // First projection wins: DRAW_DISTANCE (180 segments) is longer than a
+      // lap (108 segments here), so the loop wraps and visits near segments
+      // twice — the second, lap-ahead projection used to overwrite the near
+      // one, and every rival rendered from the stored p1 shrank to a dot on
+      // the horizon. The road itself draws from the local p1/p2, so only the
+      // stored copy needs the guard.
+      if (!projected.has(segment.index)) {
+        segment.p1 = p1; segment.p2 = p2;
+        projected.add(segment.index);
+      }
       x += dx; dx += segment.curve;
       if (p1.camera.z <= CAM_DEPTH || p2.screen.y >= p1.screen.y || p2.screen.y >= maxY) continue;
       renderSegment(0, 0, 0, 3, p1.screen.x, p1.screen.y, p1.screen.w, p2.screen.x, p2.screen.y, p2.screen.w, segment.fog, (segment.index % 2 === 0) ? 'light' : 'dark', race.track.theme);
       maxY = p2.screen.y;
     }
+    // Roadside furniture: guardrails along both edges, lamp posts and
+    // overhead gantries, so the road reads as a place and the bends are visible.
+    drawRoadside(built, baseSegment);
     // Start/finish line + braking markers + racing line on near segments.
     for (let n = DRAW_DISTANCE - 1; n >= 0; n -= 1) {
       const segment = built.segments[(baseSegment.index + n) % built.segments.length];
@@ -316,35 +420,40 @@ export function createRenderer(canvas) {
         }
       }
     }
-    // Rival + ghost cars, far to near. Only the nearest rival gets a name plate:
-    // plates on far cars stack on top of each other.
+    // Rival + ghost cars, far to near. Only cars ahead of the player are drawn:
+    // a car behind sits behind the camera, and drawing it from a stale segment
+    // used to put phantom cars on the horizon. Every rival ahead gets a name
+    // plate once it is big enough to read.
     const cars = race.cars.filter((c) => !c.isPlayer).slice();
-    let nearestRel = Infinity;
-    for (const c of cars) {
-      if (c.finished) continue;
-      const rel0 = ((c.z - player.z) % built.lapLength + built.lapLength) % built.lapLength;
-      if (rel0 < nearestRel) nearestRel = rel0;
-    }
     cars.sort((a, b) => {
       const da = ((a.z - player.z) % built.lapLength + built.lapLength) % built.lapLength;
       const db = ((b.z - player.z) % built.lapLength + built.lapLength) % built.lapLength;
       return db - da;
     });
+    const placedLabels = [];
     for (const c of cars) {
       if (c.finished) continue;
       const rel = ((c.z - player.z) % built.lapLength + built.lapLength) % built.lapLength;
+      if (rel > built.lapLength / 2) continue; // behind the player: not visible
       if (rel > DRAW_DISTANCE * SEG_LEN * 0.9) continue;
       const seg = segmentAt(built, c.z);
       const percent = (c.z % SEG_LEN) / SEG_LEN;
       const scaleCar = seg.p1 ? seg.p1.screen.scale : 0;
       if (!seg.p1 || scaleCar <= 0) continue;
-      const carW = Math.max(8, scaleCar * ROAD_WIDTH * FIELD.width / 2 * 0.32);
+      const carW = Math.max(8, scaleCar * ROAD_WIDTH * FIELD.width / 2 * 0.22);
       const carX = seg.p1.screen.x + (seg.p1.screen.scale * (c.x - playerX) * ROAD_WIDTH * FIELD.width / 2);
       const carY = seg.p1.screen.y;
       if (carY > FIELD.height - 40 || carY < FIELD.horizonY) continue;
+      const label = carW > 24 ? (c.isGhost ? 'GHOST · YOU' : c.rival.name.split(' ')[0]) : null;
+      // Stack a plate above any plate it would print on top of.
+      let labelDy = 0;
+      if (label) {
+        const ly = carY - carW * 0.52 * 0.62;
+        while (placedLabels.some((pl) => Math.abs(pl.x - carX) < 60 && Math.abs(pl.y - (ly + labelDy)) < 22)) labelDy -= 24;
+        placedLabels.push({ x: carX, y: ly + labelDy });
+      }
       drawCarSprite(carX, carY, carW, carW * 0.52, c.isGhost ? '#c8c8d8' : c.car.color, c.isGhost ? '#8a8aa0' : c.car.color2, {
-        ghost: c.isGhost,
-        label: (rel === nearestRel && carW > 24) ? (c.isGhost ? 'GHOST · YOU' : c.rival.name.split(' ')[0]) : null,
+        ghost: c.isGhost, shape: c.car.shape, label, labelDy,
         labelColor: c.isGhost ? '#d8d8ea' : c.rival.color,
       });
     }

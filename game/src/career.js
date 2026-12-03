@@ -3,7 +3,7 @@
 // round, and a season table that carries across rounds. The mode is a real
 // championship, not a label on a quick race.
 import { POINTS_TABLE, RACE_LAPS } from './config.js';
-import { RIVALS, TRACKS } from './data.js';
+import { CHAMPIONSHIP_RULES, RIVALS, TRACKS } from './data.js';
 
 export const CAREER_ROUNDS = TRACKS.map((t, i) => ({
   round: i + 1, trackId: t.id, trackName: t.name, weather: t.weather,
@@ -28,7 +28,7 @@ export function createCareer() {
         row.points += pts;
         if (r.pos === 1) row.wins += 1;
         if (r.pos <= 3) row.podiums += 1;
-        if (r.name === fastestLapName) { row.fastestLaps += 1; row.points += 1; }
+        if (r.name === fastestLapName) { row.fastestLaps += 1; row.points += CHAMPIONSHIP_RULES.fastestLapPoint; }
         // Form drifts: a win lifts form, a last place drops it.
         row.form = Math.max(-2, Math.min(2, row.form + (r.pos === 1 ? 1 : r.pos >= 7 ? -1 : 0)));
       }
@@ -160,5 +160,5 @@ export function roundPrize(position, fastest) {
   return { base, fastestBonus: fastest ? 400 : 0, winBonus: position === 1 ? 500 : 0 };
 }
 export function seasonPrize(playerPos) {
-  return [8000, 5000, 3000, 2000, 1200, 800, 500, 300][playerPos - 1] || 300;
+  return [CHAMPIONSHIP_RULES.seasonChampionBonus, 5000, 3000, 2000, 1200, 800, 500, 300][playerPos - 1] || 300;
 }

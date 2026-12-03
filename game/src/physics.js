@@ -120,6 +120,9 @@ export function createRace(opts) {
     penaltySys, flagSys, spotter,
   };
   function pushFeed(text, kind) {
+    // The same line twice on screen reads as a copy error (rival-vs-rival
+    // passes re-fire legitimately); skip it while it is still showing.
+    if (state.feed.some((f) => f.text === text)) return;
     state.feed.unshift({ text, kind: kind || 'info', t: state.time });
     if (state.feed.length > 6) state.feed.pop();
   }
@@ -539,7 +542,20 @@ export function createRace(opts) {
     for (const other of grid) {
       if (other === c || other.finished) continue;
       const gap = ((other.z - c.z) % built.lapLength + built.lapLength) % built.lapLength;
-      if (gap > 0 && gap < 50 && Math.abs(segAhead.curve) < 1 && c.speed > other.speed * 1.02) {
+      // A "pass" only counts when c actually crosses other: the gap wraps
+      // from just ahead (small positive) to just behind (near lapLength).
+      // The old check fired on closing speed alone, so it announced passes
+      // that never happened — e.g. "KAI PASSES SABLE" while Sable stayed P1
+      // in the tower, because the contact slowed Kai before he got by.
+      const prevGap = (c._gapTo || {})[other.rival.id];
+      c._gapTo = c._gapTo || {};
+      c._gapTo[other.rival.id] = gap;
+      const crossed = prevGap !== undefined && prevGap > 0 && prevGap < 50 && gap > built.lapLength - 50;
+      // No curve/speed gate on a genuine crossing: a pass in a corner or a
+      // slow re-pass is still a pass, and gating it left the feed claiming
+      // "KAI PASSES SABLE" while Sable had already taken P1 back. The 8 s
+      // cooldown below is the only spam guard.
+      if (crossed) {
         if (!c.rivalPassCooldown || state.time > c.rivalPassCooldown) {
           c.rivalPassCooldown = state.time + 8;
           pushFeed(`${c.rival.name} PASSES ${other.rival.name}`, 'info');
