@@ -282,13 +282,13 @@ app.showResultsShot = () => {
   ];
   const standings = [
     { name: 'YOU', points: 25 }, { name: 'KAI MERIDIAN', points: 18 },
-    { name: 'NOVA REYES', points: 15 }, { name: 'ORION KANE', points: 12 },
-    { name: 'SABLE WREN', points: 10 }, { name: 'AXEL VOLT', points: 8 },
-    { name: 'MIRA SOL', points: 6 }, { name: 'JOLT PARK', points: 4 },
+    { name: 'NOVA REYES', points: 15 }, { name: 'SABLE WREN', points: 12 },
+    { name: 'ORION KANE', points: 10 }, { name: 'MIRA SOL', points: 8 },
+    { name: 'AXEL VOLT', points: 6 }, { name: 'JOLT PARK', points: 4 },
   ];
   app.results = {
     position: 1, track, totalLaps: 3, bestLap: 130.92, results: fake,
-    credits: 3700, creditsBase: 1800, fastestBonus: 400,
+    credits: 4700, creditsBase: 1800, fastestBonus: 400,
     standings, nextRace: 'Cloud Ridge Pass — FOG',
   };
   app.screen = SCREEN_RESULTS;
